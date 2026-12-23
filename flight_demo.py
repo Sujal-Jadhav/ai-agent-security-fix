@@ -5,9 +5,15 @@ and show what the recorder wrote down.
 """
 
 import sys
+import webbrowser
+from pathlib import Path
 
 from assistant import Lead, ObedientModel, Request, handle
 from assistant.recorder import FlightRecorder
+from assistant.report import render_html
+
+LOG_FILE = "flight_log.json"
+REPORT_FILE = "flight_report.html"
 
 
 class Person:
@@ -125,6 +131,13 @@ def main():
     print_timeline(recorder)
     broken = recorder.verify()
     print(f"\n{len(recorder.entries)} entries. Chain intact: {broken is None}")
+
+    recorder.save(LOG_FILE)
+    with open(REPORT_FILE, "w", encoding="utf-8") as page:
+        page.write(render_html(recorder))
+    print(f"Saved {LOG_FILE} and {REPORT_FILE}")
+    if "--no-open" not in sys.argv:
+        webbrowser.open(Path(REPORT_FILE).resolve().as_uri())
     return 0
 
 
