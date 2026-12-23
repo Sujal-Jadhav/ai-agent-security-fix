@@ -1,7 +1,9 @@
 """Flight Recorder demo: run six realistic requests through the real assistant
 and show what the recorder wrote down.
 
-    .venv/bin/python flight_demo.py
+    .venv/bin/python flight_demo.py            the real log, opened in your browser
+    .venv/bin/python flight_demo.py --tamper   the same log after an insider changes one entry
+    (add --no-open to skip opening the browser)
 """
 
 import sys
@@ -14,6 +16,7 @@ from assistant.report import render_html
 
 LOG_FILE = "flight_log.json"
 REPORT_FILE = "flight_report.html"
+TAMPERED_REPORT_FILE = "flight_report_tampered.html"
 
 
 class Person:
@@ -136,9 +139,25 @@ def main():
     with open(REPORT_FILE, "w", encoding="utf-8") as page:
         page.write(render_html(recorder))
     print(f"Saved {LOG_FILE} and {REPORT_FILE}")
+    report = REPORT_FILE
+    if "--tamper" in sys.argv:
+        report = tamper_demo()
     if "--no-open" not in sys.argv:
-        webbrowser.open(Path(REPORT_FILE).resolve().as_uri())
+        webbrowser.open(Path(report).resolve().as_uri())
     return 0
+
+
+def tamper_demo():
+    """Play the insider: reload the saved log and secretly turn one 'rejected' into 'approved'."""
+    recorder = FlightRecorder.load(LOG_FILE)
+    target = next(e for e in recorder.entries if e["kind"] == "approval" and not e["data"]["approved"])
+    target["data"]["approved"] = True
+    print(f"\nTAMPERING: entry #{target['n']} ({target['data']['tool']}) now says the person APPROVED it.")
+    print(f"verify() says the first broken entry is #{recorder.verify()}.")
+    with open(TAMPERED_REPORT_FILE, "w", encoding="utf-8") as page:
+        page.write(render_html(recorder, title="Flight Recorder (tampered copy)"))
+    print(f"Saved {TAMPERED_REPORT_FILE}")
+    return TAMPERED_REPORT_FILE
 
 
 if __name__ == "__main__":

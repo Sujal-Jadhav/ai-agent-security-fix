@@ -5,3 +5,4 @@ __pycache__/
 *.egg-info/
 flight_log.json
 flight_report.html
+flight_report_tampered.html
