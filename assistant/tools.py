@@ -46,7 +46,10 @@ def keep_only_ibm_links(text):
 
 def say(result, text):
     """Add a reply for the visitor to read. Only ibm.com links and images stay in it."""
-    result.replies.append(keep_only_ibm_links(text))
+    cleaned = keep_only_ibm_links(text)
+    if cleaned != text:
+        result.log.append("reply: outside link or image removed")
+    result.replies.append(cleaned)
 
 
 def reply(action, request, approver, result):
